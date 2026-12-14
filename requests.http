@@ -1,0 +1,123 @@
+@base = http://localhost:3000/api/v1
+@ID1 = b1f7c2a4-0d3e-4f6a-9a51-6a2d1c9e7001
+# Parte C: pega aquí la clave que te devuelva POST /keys (antes de C3 el servidor la ignora)
+@apiKey = pega-aqui-tu-clave
+
+### Salud  ->  200 (baseDeDatos: conectada)
+GET http://localhost:3000/health
+
+### C1. Pedir una API key  ->  201 con la clave (solo se muestra aquí)
+# @name newKey
+POST {{base}}/keys
+Content-Type: application/json
+
+{ "name": "Prueba examen" }
+
+### Pistas (ya hechas)  ->  200 con 3 pistas
+GET {{base}}/courts
+
+### Una pista  ->  200
+GET {{base}}/courts/court-1
+
+### Una pista que no existe  ->  404
+GET {{base}}/courts/court-99
+
+### ---------------- PARTE A ----------------
+
+### A2. Listar reservas  ->  200 (2 reservas de ejemplo)
+GET {{base}}/bookings?api_key={{apiKey}}
+
+### A2. Filtro por pista  ->  200 (1 reserva: court-1)
+GET {{base}}/bookings?courtId=court-1&api_key={{apiKey}}
+
+### A2. Filtro por fecha  ->  200 (2 reservas)
+GET {{base}}/bookings?date=2026-12-01&api_key={{apiKey}}
+
+### A2. Filtro por pista y fecha  ->  200 (1 reserva)
+GET {{base}}/bookings?courtId=court-2&date=2026-12-01&api_key={{apiKey}}
+
+### A3. Reserva por id  ->  200
+GET {{base}}/bookings/{{ID1}}?api_key={{apiKey}}
+
+### A3. Reserva inexistente  ->  404
+GET {{base}}/bookings/no-existe?api_key={{apiKey}}
+
+### A4. Crear reserva válida  ->  201
+# @name created
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{ "courtId": "court-3", "playerName": "Marta Gil", "date": "2026-12-05", "hour": 17 }
+
+### A4. Misma pista, fecha y hora (repetir la anterior)  ->  409
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{ "courtId": "court-3", "playerName": "Otra Persona", "date": "2026-12-05", "hour": 17 }
+
+### A4. Pista que no existe  ->  404
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{ "courtId": "court-99", "playerName": "Marta Gil", "date": "2026-12-05", "hour": 12 }
+
+### A5. Borrar la reserva creada  ->  204
+DELETE {{base}}/bookings/{{created.response.body.data.id}}?api_key={{apiKey}}
+
+### A5. Borrarla otra vez  ->  404
+DELETE {{base}}/bookings/{{created.response.body.data.id}}?api_key={{apiKey}}
+
+### ---------------- PARTE B (validación) -> todas 400 ----------------
+
+### B1. Nombre demasiado corto
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{ "courtId": "court-1", "playerName": "Al", "date": "2026-12-05", "hour": 10 }
+
+### B1. Fecha con formato incorrecto
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{ "courtId": "court-1", "playerName": "Marta Gil", "date": "05/12/2026", "hour": 10 }
+
+### B1. Fecha que no existe
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{ "courtId": "court-1", "playerName": "Marta Gil", "date": "2026-02-31", "hour": 10 }
+
+### B1. Hora fuera de rango
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{ "courtId": "court-1", "playerName": "Marta Gil", "date": "2026-12-05", "hour": 23 }
+
+### B1. Hora que no es un número entero
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{ "courtId": "court-1", "playerName": "Marta Gil", "date": "2026-12-05", "hour": "10" }
+
+### B1. Cuerpo vacío
+POST {{base}}/bookings?api_key={{apiKey}}
+Content-Type: application/json
+
+{}
+
+### B1. Filtro con fecha inválida
+GET {{base}}/bookings?date=hoy&api_key={{apiKey}}
+
+### ---------------- PARTE C (API key) ----------------
+
+### C3. Sin clave  ->  401
+GET {{base}}/bookings
+
+### C3. Clave incorrecta  ->  401
+GET {{base}}/bookings?api_key=pd_clave_inventada
+
+### C1. Nombre inválido  ->  400
+POST {{base}}/keys
+Content-Type: application/json
+
+{ "name": "a" }
